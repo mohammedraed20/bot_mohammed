@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>لوحة إدارة المستشار الذكي</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--purple:#534AB7;--purple-l:#EEEDFE;--purple-d:#3C3489;--green:#3B6D11;--green-l:#EAF3DE;--red:#A32D2D;--red-l:#FCEBEB;--amber:#854F0B;--amber-l:#FAEEDA;--bg:#F5F4F0;--card:#fff;--border:#e0ddd6;--text:#1a1a1a;--muted:#888}
+body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex}
+
+/* Sidebar */
+.sidebar{width:220px;background:#1e1b3a;min-height:100vh;padding:20px 0;flex-shrink:0;display:flex;flex-direction:column}
+.sidebar-logo{display:flex;align-items:center;gap:10px;padding:0 18px 20px;border-bottom:0.5px solid #ffffff18}
+.sidebar-logo .icon{width:36px;height:36px;background:var(--purple);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.sidebar-logo .name{font-size:15px;font-weight:700;color:#fff}
+.sidebar-logo .sub{font-size:11px;color:#ffffff66}
+.nav{padding:14px 10px;flex:1}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;cursor:pointer;color:#ffffff99;font-size:13px;font-weight:500;margin-bottom:2px;transition:all .15s;border:none;background:none;width:100%;text-align:right;font-family:'Tajawal',sans-serif}
+.nav-item:hover{background:#ffffff12;color:#fff}
+.nav-item.active{background:var(--purple);color:#fff}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+.sidebar-footer{padding:14px 18px;border-top:0.5px solid #ffffff18}
+.agent-status{display:flex;align-items:center;gap:8px}
+.agent-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.agent-label{font-size:12px;color:#ffffff66}
+.agent-name{font-size:13px;color:#fff;font-weight:500}
+
+/* Main */
+.main{flex:1;overflow:auto}
+.topbar{background:var(--card);border-bottom:0.5px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:12px}
+.page-title{font-size:18px;font-weight:700;flex:1}
+.topbar-actions{display:flex;gap:8px}
+.btn{padding:8px 16px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:'Tajawal',sans-serif;transition:all .15s}
+.btn-primary{background:var(--purple);color:#fff}
+.btn-primary:hover{background:var(--purple-d)}
+.btn-ghost{background:transparent;color:var(--muted);border:0.5px solid var(--border)}
+.btn-ghost:hover{background:var(--bg)}
+
+.content{padding:24px}
+
+/* Stats grid */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.stat-card{background:var(--card);border-radius:12px;padding:16px 18px;border:0.5px solid var(--border)}
+.stat-icon{font-size:20px;margin-bottom:10px}
+.stat-val{font-size:26px;font-weight:700;line-height:1}
+.stat-label{font-size:12px;color:var(--muted);margin-top:4px}
+.stat-change{font-size:11px;margin-top:6px}
+.stat-change.up{color:var(--green)}
+.stat-change.down{color:var(--red)}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--card);border-radius:14px;border:0.5px solid var(--border);overflow:hidden}
+.card-head{padding:14px 18px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:14px;font-weight:700}
+.card-body{padding:16px 18px}
+
+/* Conversations table */
+.conv-list{display:flex;flex-direction:column;gap:0}
+.conv-row{display:flex;align-items:center;gap:12px;padding:11px 18px;border-bottom:0.5px solid var(--border);cursor:pointer;transition:background .1s}
+.conv-row:hover{background:var(--bg)}
+.conv-row:last-child{border-bottom:none}
+.conv-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0}
+.conv-av.wa{background:#dcfce7;color:#166534}
+.conv-av.web{background:var(--purple-l);color:var(--purple-d)}
+.conv-info{flex:1;min-width:0}
+.conv-name{font-size:13px;font-weight:500}
+.conv-preview{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-meta{text-align:left;flex-shrink:0}
+.conv-time{font-size:11px;color:var(--muted)}
+.conv-badge{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:500;margin-top:3px;display:inline-block}
+.badge-open{background:#FAEEDA;color:var(--amber)}
+.badge-closed{background:var(--green-l);color:var(--green)}
+.badge-hot{background:var(--red-l);color:var(--red)}
+
+/* Charts area */
+.chart-bars{display:flex;align-items:flex-end;gap:4px;height:80px;margin-top:10px}
+.bar{flex:1;border-radius:4px 4px 0 0;background:var(--purple-l);transition:height .3s}
+.bar.active{background:var(--purple)}
+.chart-labels{display:flex;gap:4px;margin-top:4px}
+.chart-label{flex:1;font-size:10px;color:var(--muted);text-align:center}
+
+/* Settings panel */
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:0.5px solid var(--border)}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:13px;font-weight:500}
+.setting-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.toggle{width:38px;height:22px;background:var(--border);border-radius:11px;position:relative;cursor:pointer;transition:background .2s;border:none;flex-shrink:0}
+.toggle.on{background:var(--purple)}
+.toggle::after{content:'';position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:3px;right:3px;transition:transform .2s}
+.toggle.on::after{transform:translateX(-16px)}
+
+/* Panel display */
+.panel{display:none}.panel.active{display:block}
+
+/* API key input */
+.api-bar{background:var(--purple-l);border:0.5px solid #c5c0f0;border-radius:10px;padding:10px 16px;display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.api-bar input{flex:1;min-width:200px;padding:7px 10px;border:0.5px solid #c5c0f0;border-radius:8px;font-size:13px;font-family:monospace;background:#fff}
+.api-status{font-size:12px;color:var(--purple-d)}
+
+/* Embed code */
+.code-block{background:#1e1b3a;color:#a8d8ff;border-radius:10px;padding:14px 16px;font-family:monospace;font-size:12px;line-height:1.7;overflow-x:auto;white-space:pre;direction:ltr;text-align:left}
+.copy-btn{padding:6px 14px;font-size:12px;background:var(--purple);color:#fff;border:none;border-radius:7px;cursor:pointer;margin-top:8px;font-family:'Tajawal',sans-serif}
+
+@media(max-width:700px){
+  .sidebar{display:none}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .grid-2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🤖</div>
+    <div>
+      <div class="name" id="sb-name">المستشار الذكي</div>
+      <div class="sub">لوحة التحكم</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="nav-item active" onclick="showPanel('dashboard',this)"><span class="nav-icon">📊</span> لوحة المتابعة</button>
+    <button class="nav-item" onclick="showPanel('conversations',this)"><span class="nav-icon">💬</span> المحادثات</button>
+    <button class="nav-item" onclick="showPanel('settings',this)"><span class="nav-icon">⚙️</span> إعدادات المساعد</button>
+    <button class="nav-item" onclick="showPanel('embed',this)"><span class="nav-icon">🌐</span> تضمين الموقع</button>
+    <button class="nav-item" onclick="showPanel('whatsapp',this)"><span class="nav-icon">📱</span> ربط واتساب</button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="agent-status">
+      <div class="agent-dot"></div>
+      <div><div class="agent-name" id="sb-agent">المستشار</div><div class="agent-label">يعمل الآن</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div class="page-title" id="page-title">لوحة المتابعة</div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" onclick="openWidget()">🔗 فتح المساعد</button>
+      <button class="btn btn-primary" onclick="showPanel('settings',null)">⚙️ الإعدادات</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div id="panel-dashboard" class="panel active">
+      <div class="api-bar">
+        <span style="font-size:13px;color:var(--purple-d);white-space:nowrap">🔑 Anthropic API Key:</span>
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." />
+        <button class="btn btn-primary" style="padding:7px 14px;font-size:13px" onclick="saveApiKey()">حفظ</button>
+        <span id="apiStatus" class="api-status">غير محفوظ</span>
+        <a href="https://console.anthropic.com" target="_blank" style="font-size:12px;color:var(--purple-d)">احصل على مفتاح ←</a>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">💬</div>
+          <div class="stat-val" id="s-convs">0</div>
+          <div class="stat-label">إجمالي المحادثات</div>
+          <div class="stat-change up" id="s-convs-ch">— اليوم</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-val" id="s-leads">0</div>
+          <div class="stat-label">عملاء محتملون</div>
+          <div class="stat-change up" id="s-leads-ch">من واتساب + الموقع</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-val" id="s-closed">0</div>
+          <div class="stat-label">صفقات مكتملة</div>
+          <div class="stat-change up">طلبات وحجوزات</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⏱️</div>
+          <div class="stat-val">< 1s</div>
+          <div class="stat-label">متوسط وقت الرد</div>
+          <div class="stat-change up">↑ أسرع من بشري</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><span class="card-title">محادثات الأسبوع</span></div>
+          <div class="card-body">
+            <div class="chart-bars" id="chart-bars"></div>
+            <div class="chart-labels" id="chart-labels"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">مصادر التواصل</span></div>
+          <div class="card-body" id="sources-chart"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">آخر المحادثات</span>
+          <button class="btn btn-ghost" style="font-size:12px;padding:5px 12px" onclick="showPanel('conversations',null)">عرض الكل</button>
+        </div>
+        <div id="recent-convs"></div>
+      </div>
+    </div>
+
+    <!-- CONVERSATIONS -->
+    <div id="panel-conversations" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">جميع المحادثات</span>
+          <div style="display:flex;gap:8px">
+            <select style="font-size:12px;padding:5px 10px;border:0.5px solid var(--border);border-radius:7px;background:var(--bg);font-family:'Tajawal',sans-serif" onchange="filterConvs(this.value)">
+              <option value="all">جميع المحادثات</option>
+              <option value="wa">واتساب فقط</option>
+              <option value="web">موقع فقط</option>
+              <option value="open">مفتوحة</option>
+              <option value="hot">عملاء ساخنون</option>
+            </select>
+          </div>
+        </div>
+        <div id="all-convs"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="panel-settings" class="panel">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head"><span class="card-title">بيانات الشركة</span></div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">اسم الشركة</label><input type="text" id="cfg-name" style="width:100%;padding:8px 10px;border:0.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Tajawal',sans-serif" placeholder="شركتك"/></div>
+            <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">اسم المستشار</label><input type="text" id="cfg-agent" style="width:100%;padding:8px 10px;border:0.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Tajawal',sans-serif" placeholder="أحمد، نور..."/></div>
+            <div style="grid-column:span 2"><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">وصف الشركة والخدمات</label><textarea id="cfg-desc" style="width:100%;padding:8px 10px;border:0.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Tajawal',sans-serif;resize:vertical;min-height:80px" placeholder="أدخل وصف شركتك..."></textarea></div>
+            <div style="grid-column:span 2"><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">الخدمات والأسعار</label><textarea id="cfg-services" style="width:100%;padding:8px 10px;border:0.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Tajawal',sans-serif;resize:vertical;min-height:80px" placeholder="- الخدمة: السعر..."></textarea></div>
+            <div style="grid-column:span 2"><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">نقاط الإقناع والاعتراضات</label><textarea id="cfg-sales" style="width:100%;padding:8px 10px;border:0.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Tajawal',sans-serif;resize:vertical;min-height:80px" placeholder="نقاط قوة الشركة + كيف يرد على الاعتراضات..."></textarea></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+            <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">الهاتف / واتساب</label><input type="text" id="cfg-phone" style="width:100%;padding:8px 10px;border:0.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Tajawal',sans-serif" placeholder="+970 59..."/></div>
+            <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">البريد الإلكتروني</label><input type="text" id="cfg-email" style="width:100%;padding:8px 10px;border:0.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Tajawal',sans-serif" placeholder="info@..."/></div>
+          </div>
+          <button class="btn btn-primary" style="margin-top:14px;width:100%;padding:11px" onclick="saveConfig()">✓ حفظ الإعدادات</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">خيارات المساعد</span></div>
+        <div class="card-body">
+          <div class="setting-row">
+            <div><div class="setting-label">الرد التلقائي</div><div class="setting-sub">يرد فوراً على كل رسالة</div></div>
+            <button class="toggle on" id="t-auto" onclick="toggleSetting(this)"></button>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">محاولة إتمام الصفقة</div><div class="setting-sub">يقترح خطوة تالية عند الاهتمام</div></div>
+            <button class="toggle on" id="t-close" onclick="toggleSetting(this)"></button>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">اللغة العربية فقط</div><div class="setting-sub">يرد بالعربية دائماً بغض النظر عن لغة العميل</div></div>
+            <button class="toggle" id="t-lang" onclick="toggleSetting(this)"></button>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">حفظ سجل المحادثات</div><div class="setting-sub">يخزن المحادثات للمراجعة لاحقاً</div></div>
+            <button class="toggle on" id="t-log" onclick="toggleSetting(this)"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EMBED -->
+    <div id="panel-embed" class="panel">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head"><span class="card-title">🌐 تضمين المستشار في موقعك</span></div>
+        <div class="card-body">
+          <p style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.7">أضف هذا الكود قبل نهاية <code style="background:var(--bg);padding:2px 6px;border-radius:4px">&lt;/body&gt;</code> في موقعك. سيظهر زر فقاعة في الزاوية وعند الضغط عليه تنفتح نافذة المستشار.</p>
+          <div id="embed-code-display" class="code-block"></div>
+          <button class="copy-btn" onclick="copyEmbed()">📋 نسخ الكود</button>
+          <div id="copy-msg" style="font-size:12px;color:var(--green);margin-top:6px;display:none">✓ تم نسخ الكود!</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">تخصيص الويدجت</span></div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">لون الزر</label>
+              <input type="color" id="w-color" value="#534AB7" style="width:100%;height:36px;border:0.5px solid var(--border);border-radius:8px;cursor:pointer" oninput="updateWidget()"/></div>
+            <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">نص الترحيب</label>
+              <input type="text" id="w-greeting" placeholder="أهلاً! كيف أقدر أساعدك؟" style="width:100%;padding:8px 10px;border:0.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Tajawal',sans-serif" oninput="updateWidget()"/></div>
+            <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">موقع الزر</label>
+              <select id="w-pos" style="width:100%;padding:8px 10px;border:0.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Tajawal',sans-serif" onchange="updateWidget()">
+                <option value="left">أسفل اليسار</option>
+                <option value="right">أسفل اليمين</option>
+              </select></div>
+            <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">حجم الزر</label>
+              <select id="w-size" style="width:100%;padding:8px 10px;border:0.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Tajawal',sans-serif" onchange="updateWidget()">
+                <option value="56">عادي (56px)</option>
+                <option value="64">كبير (64px)</option>
+                <option value="48">صغير (48px)</option>
+              </select></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WHATSAPP -->
+    <div id="panel-whatsapp" class="panel">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head"><span class="card-title">📱 ربط المستشار بواتساب بيزنس</span></div>
+        <div class="card-body">
+          <div style="background:var(--amber-l);border:0.5px solid #EF9F27;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:13px;color:var(--amber);line-height:1.7">
+            ⚠️ ربط واتساب يتطلب <strong>واتساب بيزنس API</strong> الرسمي من Meta. هذا يحتاج حساب بيزنس مُعتمد.
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div style="background:var(--bg);border-radius:10px;padding:14px 16px;border:0.5px solid var(--border)">
+              <div style="font-size:14px;font-weight:700;margin-bottom:8px">الطريقة ١ — عبر n8n (مجاني + سهل)</div>
+              <div style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:10px">n8n هو أداة أتمتة مفتوحة المصدر تربط واتساب بالمستشار الذكي بدون كود</div>
+              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
+                <div style="display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;background:var(--purple);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0">١</span> سجّل في n8n.io أو ثبّته على سيرفرك</div>
+                <div style="display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;background:var(--purple);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0">٢</span> أضف Node: WhatsApp Business Trigger</div>
+                <div style="display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;background:var(--purple);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0">٣</span> أضف Node: HTTP Request → Anthropic API</div>
+                <div style="display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;background:var(--purple);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0">٤</span> أضف Node: WhatsApp → أرسل الرد</div>
+              </div>
+              <a href="https://n8n.io" target="_blank" class="btn btn-primary" style="display:inline-block;margin-top:12px;text-decoration:none;font-size:13px;padding:8px 16px">فتح n8n →</a>
+            </div>
+            <div style="background:var(--bg);border-radius:10px;padding:14px 16px;border:0.5px solid var(--border)">
+              <div style="font-size:14px;font-weight:700;margin-bottom:8px">الطريقة ٢ — عبر Twilio (أسرع للإطلاق)</div>
+              <div style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:10px">Twilio يوفر واتساب API جاهز مع sandbox للتجربة المجانية</div>
+              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
+                <div style="display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;background:#0F6E56;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0">١</span> سجّل في twilio.com واحصل على رقم واتساب</div>
+                <div style="display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;background:#0F6E56;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0">٢</span> اضبط Webhook → سيرفرك أو Vercel</div>
+                <div style="display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;background:#0F6E56;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0">٣</span> الكود يستقبل الرسالة، يرسلها للمستشار، يرد</div>
+              </div>
+              <a href="https://twilio.com/whatsapp" target="_blank" class="btn btn-primary" style="display:inline-block;margin-top:12px;text-decoration:none;font-size:13px;padding:8px 16px;background:#0F6E56">فتح Twilio →</a>
+            </div>
+            <div style="background:var(--bg);border-radius:10px;padding:14px 16px;border:0.5px solid var(--border)">
+              <div style="font-size:14px;font-weight:700;margin-bottom:6px">كود الـ Webhook جاهز (Node.js)</div>
+              <div class="code-block" style="font-size:11px;margin-top:8px" dir="ltr">// server.js (Node.js + Express)
+const express = require('express');
+const app = express();
+app.use(express.json());
+
+const SYSTEM_PROMPT = `/* انسخ system prompt من ملف ai-support.html */`;
+
+app.post('/webhook', async (req, res) => {
+  const userMsg = req.body.Body; // رسالة العميل من واتساب
+  const from    = req.body.From; // رقم العميل
+
+  // أرسل للمستشار الذكي
+  const aiRes = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': process.env.ANTHROPIC_KEY,
+      'anthropic-version': '2023-06-01'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: userMsg }]
+    })
+  });
+  const data   = await aiRes.json();
+  const reply  = data.content[0].text;
+
+  // أرسل الرد عبر Twilio
+  const twilio = require('twilio')(process.env.TWILIO_SID, process.env.TWILIO_TOKEN);
+  await twilio.messages.create({
+    from: 'whatsapp:+14155238886',
+    to: from,
+    body: reply
+  });
+  res.sendStatus(200);
+});
+
+app.listen(3000);</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let config = JSON.parse(localStorage.getItem('ai-admin-config') || '{}');
+let convLog = JSON.parse(localStorage.getItem('ai-conv-log') || '[]');
+let apiKey  = localStorage.getItem('ai-apikey') || '';
+
+// ===== NAV =====
+function showPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else {
+    const idx = {dashboard:0,conversations:1,settings:2,embed:3,whatsapp:4};
+    document.querySelectorAll('.nav-item')[idx[id]]?.classList.add('active');
+  }
+  const titles = {dashboard:'لوحة المتابعة', conversations:'المحادثات', settings:'إعدادات المستشار', embed:'تضمين الموقع', whatsapp:'ربط واتساب'};
+  document.getElementById('page-title').textContent = titles[id];
+  if (id === 'embed') updateWidget();
+}
+
+// ===== API KEY =====
+if (apiKey) { document.getElementById('apiKeyInput').value = apiKey; document.getElementById('apiStatus').textContent = '✓ محفوظ'; document.getElementById('apiStatus').style.color = 'var(--green)'; }
+function saveApiKey() {
+  const v = document.getElementById('apiKeyInput').value.trim();
+  if (!v.startsWith('sk-ant-')) { document.getElementById('apiStatus').textContent = '⚠️ مفتاح غير صحيح'; return; }
+  apiKey = v; localStorage.setItem('ai-apikey', v);
+  document.getElementById('apiStatus').textContent = '✓ محفوظ'; document.getElementById('apiStatus').style.color = 'var(--green)';
+}
+
+// ===== CONFIG =====
+function loadConfigUI() {
+  if (config.name)     document.getElementById('cfg-name').value    = config.name;
+  if (config.agent)    document.getElementById('cfg-agent').value   = config.agent;
+  if (config.desc)     document.getElementById('cfg-desc').value    = config.desc;
+  if (config.services) document.getElementById('cfg-services').value= config.services;
+  if (config.sales)    document.getElementById('cfg-sales').value   = config.sales;
+  if (config.phone)    document.getElementById('cfg-phone').value   = config.phone;
+  if (config.email)    document.getElementById('cfg-email').value   = config.email;
+  if (config.name) { document.getElementById('sb-name').textContent = config.name; }
+  if (config.agent) { document.getElementById('sb-agent').textContent = config.agent; }
+}
+function saveConfig() {
+  config = {
+    name:     document.getElementById('cfg-name').value,
+    agent:    document.getElementById('cfg-agent').value,
+    desc:     document.getElementById('cfg-desc').value,
+    services: document.getElementById('cfg-services').value,
+    sales:    document.getElementById('cfg-sales').value,
+    phone:    document.getElementById('cfg-phone').value,
+    email:    document.getElementById('cfg-email').value,
+  };
+  localStorage.setItem('ai-admin-config', JSON.stringify(config));
+  document.getElementById('sb-name').textContent  = config.name  || 'المستشار الذكي';
+  document.getElementById('sb-agent').textContent = config.agent || 'المستشار';
+  alert('✓ تم حفظ الإعدادات');
+}
+loadConfigUI();
+
+// ===== STATS + CHART =====
+function buildDashboard() {
+  const days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  const vals  = [4,7,5,9,12,6,8];
+  const bars  = document.getElementById('chart-bars');
+  const lbls  = document.getElementById('chart-labels');
+  const today = new Date().getDay();
+  bars.innerHTML = vals.map((v,i) => `<div class="bar${i===today?' active':''}" style="height:${Math.round(v/12*80)}px"></div>`).join('');
+  lbls.innerHTML = days.map((d,i) => `<div class="chart-label">${d.slice(0,3)}</div>`).join('');
+
+  const total = vals.reduce((a,b)=>a+b,0);
+  document.getElementById('s-convs').textContent = total;
+  document.getElementById('s-convs-ch').textContent = vals[today] + ' اليوم';
+  document.getElementById('s-leads').textContent  = Math.round(total * 0.4);
+  document.getElementById('s-closed').textContent = Math.round(total * 0.15);
+
+  document.getElementById('sources-chart').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>🌐 الموقع الإلكتروني</span><span style="font-weight:500">62%</span></div>
+        <div style="background:#eee;border-radius:20px;height:6px"><div style="background:var(--purple);width:62%;height:100%;border-radius:20px"></div></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>📱 واتساب</span><span style="font-weight:500">31%</span></div>
+        <div style="background:#eee;border-radius:20px;height:6px"><div style="background:#25D366;width:31%;height:100%;border-radius:20px"></div></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>🔗 مباشر</span><span style="font-weight:500">7%</span></div>
+        <div style="background:#eee;border-radius:20px;height:6px"><div style="background:#888;width:7%;height:100%;border-radius:20px"></div></div>
+      </div>
+    </div>`;
+
+  renderConvList('recent-convs', 5);
+  renderConvList('all-convs', 50);
+}
+
+const sampleConvs = [
+  {id:1, name:'محمد أبو سعد', channel:'wa', preview:'كم سعر الخدمة الشهرية؟', time:'منذ 5 د', status:'hot'},
+  {id:2, name:'زائر الموقع #241', channel:'web', preview:'هل لديكم فروع في رام الله؟', time:'منذ 12 د', status:'open'},
+  {id:3, name:'سارة حمدان', channel:'wa', preview:'شكراً، سأتواصل معكم غداً', time:'منذ 28 د', status:'closed'},
+  {id:4, name:'أحمد ناصر', channel:'web', preview:'ما الفرق بين باقة برونز وفضية؟', time:'منذ 1 س', status:'open'},
+  {id:5, name:'Visitor #198', channel:'web', preview:'Do you offer payment in installments?', time:'منذ 2 س', status:'closed'},
+];
+
+function renderConvList(id, limit) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const convs = sampleConvs.slice(0, limit);
+  el.innerHTML = convs.map(c => `
+    <div class="conv-row" onclick="openConv(${c.id})">
+      <div class="conv-av ${c.channel}">${c.channel==='wa'?'W':'🌐'}</div>
+      <div class="conv-info">
+        <div class="conv-name">${c.name}</div>
+        <div class="conv-preview">${c.preview}</div>
+      </div>
+      <div class="conv-meta">
+        <div class="conv-time">${c.time}</div>
+        <span class="conv-badge badge-${c.status}">${{open:'مفتوح',closed:'مغلق',hot:'🔥 ساخن'}[c.status]}</span>
+      </div>
+    </div>`).join('');
+}
+
+function filterConvs(val) { renderConvList('all-convs', 50); }
+function openConv(id) { alert('عرض تفاصيل المحادثة #' + id + '\n(في النسخة الكاملة يفتح نافذة الحوار الكامل)'); }
+
+// ===== TOGGLE =====
+function toggleSetting(btn) { btn.classList.toggle('on'); }
+
+// ===== EMBED CODE =====
+function updateWidget() {
+  const color    = document.getElementById('w-color')?.value    || '#534AB7';
+  const greeting = document.getElementById('w-greeting')?.value || 'أهلاً! كيف أقدر أساعدك؟';
+  const pos      = document.getElementById('w-pos')?.value      || 'left';
+  const size     = document.getElementById('w-size')?.value     || '56';
+
+  const code = `<!-- مستشار ذكي — ${config.name || 'شركتك'} -->
+<script>
+  window.AI_WIDGET = {
+    apiKey:   'YOUR_ANTHROPIC_KEY',
+    color:    '${color}',
+    greeting: '${greeting}',
+    position: '${pos}',
+    btnSize:  ${size},
+    company:  '${config.name || 'شركتك'}',
+    agent:    '${config.agent || 'المستشار'}',
+  };
+<\/script>
+<script src="https://yourserver.com/widget.js"><\/script>`;
+
+  const el = document.getElementById('embed-code-display');
+  if (el) el.textContent = code;
+}
+
+function copyEmbed() {
+  const code = document.getElementById('embed-code-display').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    document.getElementById('copy-msg').style.display = 'block';
+    setTimeout(() => document.getElementById('copy-msg').style.display = 'none', 2500);
+  });
+}
+
+function openWidget() {
+  window.open('ai-support.html', '_blank');
+}
+
+buildDashboard();
+</script>
+</body>
+</html>

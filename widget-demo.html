@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>معاينة الويدجت — موقعك هنا</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Tajawal',sans-serif;background:linear-gradient(135deg,#f0f0f8 0%,#e8f4ec 100%);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#1a1a1a}
+.demo-page{max-width:700px;width:100%;padding:40px 24px;text-align:center}
+.demo-page h1{font-size:28px;font-weight:700;margin-bottom:10px}
+.demo-page p{font-size:15px;color:#666;line-height:1.7;margin-bottom:24px}
+.demo-card{background:#fff;border-radius:16px;padding:24px;border:0.5px solid #e0ddd6;margin-bottom:16px;text-align:right}
+.demo-card h3{font-size:16px;font-weight:700;margin-bottom:8px}
+.demo-card p{font-size:14px;color:#777;line-height:1.7}
+</style>
+</head>
+<body>
+
+<!-- محاكاة صفحة موقع عادية -->
+<div class="demo-page">
+  <h1>🌐 هذا موقعك الإلكتروني</h1>
+  <p>الويدجت يظهر كزر فقاعة في الزاوية — اضغط عليه لفتح المستشار الذكي</p>
+  <div class="demo-card">
+    <h3>عن شركتنا</h3>
+    <p>نحن شركة متخصصة في تقديم أفضل الخدمات لعملائنا. نؤمن بالجودة والتميز في كل ما نقدمه.</p>
+  </div>
+  <div class="demo-card">
+    <h3>خدماتنا</h3>
+    <p>نوفر مجموعة واسعة من الخدمات المتكاملة التي تلبي احتياجات عملائنا بأعلى مستويات الجودة.</p>
+  </div>
+  <p style="font-size:13px;color:#aaa;margin-top:16px">👆 انظر للزاوية أسفل اليسار — هناك زر المستشار الذكي</p>
+</div>
+
+<!--
+  ============================================================
+  كود الويدجت — يُنسخ ويوضع في أي موقع قبل </body>
+  ============================================================
+-->
+<script>
+window.AI_WIDGET = {
+  apiKey:   '',            // ضع Anthropic API key هنا
+  color:    '#534AB7',
+  greeting: 'أهلاً! أنا مستشارك الذكي، كيف أقدر أساعدك اليوم؟',
+  position: 'left',       // 'left' أو 'right'
+  btnSize:  56,
+  company:  'شركتك',
+  agent:    'المستشار',
+  systemPrompt: `أنت مستشار ذكاء اصطناعي لشركة "شركتك".
+قواعد: أجب فقط من بيانات الشركة، لا تخترع معلومات، كن ودوداً ومهنياً.
+الخدمات: (أضف خدماتك هنا)
+التواصل: (أضف بياناتك هنا)`
+};
+</script>
+
+<script>
+(function() {
+  const cfg = window.AI_WIDGET || {};
+  const COLOR    = cfg.color    || '#534AB7';
+  const POS      = cfg.position || 'left';
+  const SIZE     = cfg.btnSize  || 56;
+  const GREETING = cfg.greeting || 'أهلاً! كيف أقدر أساعدك؟';
+  const AGENT    = cfg.agent    || 'المستشار';
+  const COMPANY  = cfg.company  || 'الشركة';
+  const API_KEY  = cfg.apiKey   || '';
+  const SYS      = cfg.systemPrompt || `أنت مستشار ذكي لشركة ${COMPANY}. أجب بودّ واحترافية.`;
+
+  let open = false, history = [], busy = false;
+
+  // ===== STYLES =====
+  const style = document.createElement('style');
+  style.textContent = `
+    #ai-btn {
+      position:fixed; bottom:24px; ${POS}:24px;
+      width:${SIZE}px; height:${SIZE}px;
+      background:${COLOR}; border-radius:50%;
+      box-shadow:0 4px 20px ${COLOR}55;
+      border:none; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      font-size:24px; color:#fff;
+      transition:transform .2s, box-shadow .2s;
+      z-index:99998;
+    }
+    #ai-btn:hover { transform:scale(1.08); box-shadow:0 6px 28px ${COLOR}77; }
+    #ai-btn .notif {
+      position:absolute; top:-2px; right:-2px;
+      width:14px; height:14px; background:#ef4444;
+      border-radius:50%; border:2px solid #fff;
+      font-size:8px; color:#fff; display:flex; align-items:center; justify-content:center;
+      display:none;
+    }
+    #ai-panel {
+      position:fixed; bottom:${SIZE+36}px; ${POS}:24px;
+      width:340px; height:500px;
+      background:#fff; border-radius:18px;
+      box-shadow:0 8px 40px #00000022;
+      display:flex; flex-direction:column;
+      z-index:99999; overflow:hidden;
+      transform:scale(0.9) translateY(20px); opacity:0;
+      transform-origin:bottom ${POS};
+      transition:transform .25s cubic-bezier(.34,1.56,.64,1), opacity .2s;
+      pointer-events:none;
+      font-family:'Tajawal',sans-serif;
+      direction:rtl;
+    }
+    #ai-panel.open { transform:scale(1) translateY(0); opacity:1; pointer-events:all; }
+    #ai-head {
+      background:${COLOR}; padding:14px 16px;
+      display:flex; align-items:center; gap:10px;
+    }
+    #ai-head .av { width:34px; height:34px; border-radius:50%; background:#ffffff30; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    #ai-head .info .name { font-size:14px; font-weight:700; color:#fff; }
+    #ai-head .info .status { font-size:11px; color:#ffffff99; display:flex; align-items:center; gap:4px; }
+    #ai-head .info .status::before { content:''; width:6px; height:6px; border-radius:50%; background:#4ade80; display:inline-block; }
+    #ai-head .close-btn { margin-right:auto; background:none; border:none; color:#ffffff99; cursor:pointer; font-size:18px; line-height:1; padding:2px 6px; }
+    #ai-head .close-btn:hover { color:#fff; }
+    #ai-msgs { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; background:#f8f7f4; }
+    .ai-msg { display:flex; gap:6px; align-items:flex-start; max-width:88%; }
+    .ai-msg.user { align-self:flex-end; flex-direction:row-reverse; }
+    .ai-msg .av { width:24px; height:24px; border-radius:50%; flex-shrink:0; margin-top:2px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; }
+    .ai-msg.bot .av { background:${COLOR}22; color:${COLOR}; }
+    .ai-msg.user .av { background:${COLOR}; color:#fff; }
+    .ai-bubble { padding:8px 11px; border-radius:12px; font-size:13px; line-height:1.55; }
+    .ai-msg.bot .ai-bubble { background:#fff; border:0.5px solid #e0ddd6; border-radius:3px 12px 12px 12px; color:#1a1a1a; }
+    .ai-msg.user .ai-bubble { background:${COLOR}; color:#fff; border-radius:12px 3px 12px 12px; }
+    .typing-w span { width:6px; height:6px; border-radius:50%; background:#ccc; display:inline-block; animation:bop 1.2s infinite; margin:0 1.5px; }
+    .typing-w span:nth-child(2){animation-delay:.2s} .typing-w span:nth-child(3){animation-delay:.4s}
+    @keyframes bop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+    #ai-quick { padding:8px 10px 0; display:flex; flex-wrap:wrap; gap:5px; background:#f8f7f4; }
+    .qchip { padding:5px 10px; font-size:11px; background:#fff; border:0.5px solid #e0ddd6; border-radius:20px; cursor:pointer; color:#555; font-family:'Tajawal',sans-serif; transition:all .15s; }
+    .qchip:hover { border-color:${COLOR}; color:${COLOR}; }
+    #ai-foot { padding:8px 10px; border-top:0.5px solid #e0ddd6; display:flex; gap:6px; background:#fff; }
+    #ai-input { flex:1; border:0.5px solid #e0ddd6; border-radius:20px; padding:8px 14px; font-size:13px; font-family:'Tajawal',sans-serif; outline:none; resize:none; min-height:36px; max-height:80px; direction:rtl; background:#f8f7f4; }
+    #ai-input:focus { border-color:${COLOR}; background:#fff; }
+    #ai-send { width:36px; height:36px; background:${COLOR}; border:none; border-radius:50%; cursor:pointer; color:#fff; font-size:14px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    #ai-send:disabled { background:#ccc; cursor:not-allowed; }
+    #ai-powered { text-align:center; padding:4px 0 6px; font-size:10px; color:#ccc; background:#fff; }
+    @media(max-width:400px){
+      #ai-panel{width:calc(100vw - 32px); ${POS}:16px; bottom:${SIZE+28}px;}
+    }
+  `;
+  document.head.appendChild(style);
+
+  // ===== HTML =====
+  document.body.insertAdjacentHTML('beforeend', `
+    <button id="ai-btn" onclick="aiToggle()">🤖<span class="notif" id="ai-notif">1</span></button>
+    <div id="ai-panel">
+      <div id="ai-head">
+        <div class="av">🤖</div>
+        <div class="info">
+          <div class="name">${AGENT} — ${COMPANY}</div>
+          <div class="status">متاح الآن</div>
+        </div>
+        <button class="close-btn" onclick="aiToggle()">✕</button>
+      </div>
+      <div id="ai-quick">
+        <button class="qchip" onclick="aiQuick(this.textContent)">ما خدماتكم؟</button>
+        <button class="qchip" onclick="aiQuick(this.textContent)">الأسعار؟</button>
+        <button class="qchip" onclick="aiQuick(this.textContent)">كيف أتواصل؟</button>
+      </div>
+      <div id="ai-msgs"></div>
+      <div id="ai-foot">
+        <textarea id="ai-input" placeholder="اكتب سؤالك..." rows="1" onkeydown="aiKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,80)+'px'"></textarea>
+        <button id="ai-send" onclick="aiSend()">➤</button>
+      </div>
+      <div id="ai-powered">مدعوم بالذكاء الاصطناعي</div>
+    </div>
+  `);
+
+  // ===== INIT =====
+  addBotMsg(GREETING);
+
+  function aiToggle() {
+    open = !open;
+    document.getElementById('ai-panel').classList.toggle('open', open);
+    document.getElementById('ai-btn').style.transform = open ? 'scale(0.9)' : '';
+    document.getElementById('ai-notif').style.display = 'none';
+    if (open) document.getElementById('ai-input').focus();
+  }
+  window.aiToggle = aiToggle;
+  window.aiQuick  = (q) => { document.getElementById('ai-input').value = q; aiSend(); };
+  window.aiKey    = (e) => { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend();} };
+
+  function addBotMsg(text) {
+    const msgs = document.getElementById('ai-msgs');
+    const d = document.createElement('div');
+    d.className = 'ai-msg bot';
+    const html = text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+    d.innerHTML = `<div class="av">🤖</div><div><div class="ai-bubble">${html}</div></div>`;
+    msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+    history.push({role:'assistant', content:text});
+  }
+
+  function addUserMsg(text) {
+    const msgs = document.getElementById('ai-msgs');
+    const d = document.createElement('div');
+    d.className = 'ai-msg user';
+    d.innerHTML = `<div class="av">أ</div><div><div class="ai-bubble">${text}</div></div>`;
+    msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+    history.push({role:'user', content:text});
+  }
+
+  function showTyping() {
+    const msgs = document.getElementById('ai-msgs');
+    const d = document.createElement('div');
+    d.className = 'ai-msg bot'; d.id = 'ai-typ';
+    d.innerHTML = `<div class="av">🤖</div><div><div class="ai-bubble"><span class="typing-w"><span></span><span></span><span></span></span></div></div>`;
+    msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  async function aiSend() {
+    const inp  = document.getElementById('ai-input');
+    const text = inp.value.trim();
+    if (!text || busy) return;
+    inp.value = ''; inp.style.height = 'auto';
+    addUserMsg(text);
+    busy = true;
+    document.getElementById('ai-send').disabled = true;
+    // Hide quick chips after first message
+    document.getElementById('ai-quick').style.display = 'none';
+    showTyping();
+
+    try {
+      const msgs = history.filter(m => m.role==='user'||m.role==='assistant').slice(-8);
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+          ...(API_KEY ? {'x-api-key': API_KEY} : {})
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1024,
+          system: SYS,
+          messages: msgs
+        })
+      });
+      const data = await res.json();
+      document.getElementById('ai-typ')?.remove();
+      addBotMsg(data.content?.[0]?.text || 'عذراً، لم أتمكن من الإجابة.');
+    } catch(e) {
+      document.getElementById('ai-typ')?.remove();
+      addBotMsg('حدث خطأ في الاتصال، حاول مجدداً.');
+    }
+    busy = false;
+    document.getElementById('ai-send').disabled = false;
+  }
+
+  // Show notification after 3s to attract attention
+  setTimeout(() => {
+    if (!open) document.getElementById('ai-notif').style.display = 'flex';
+  }, 3000);
+
+})();
+</script>
+
+</body>
+</html>

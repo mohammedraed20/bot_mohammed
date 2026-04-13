@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>المستشار الذكي — لوحة التشغيل</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Tajawal',sans-serif;background:#F5F4F0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.wrap{max-width:500px;width:100%}
+.logo{text-align:center;margin-bottom:28px}
+.logo-icon{width:64px;height:64px;background:#534AB7;border-radius:18px;display:inline-flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:12px}
+.logo h1{font-size:22px;font-weight:700;color:#1a1a1a}
+.logo p{font-size:14px;color:#888;margin-top:4px}
+.cards{display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border:0.5px solid #e0ddd6;border-radius:16px;padding:18px 20px;display:flex;align-items:center;gap:16px;text-decoration:none;transition:all .2s;cursor:pointer}
+.card:hover{border-color:#534AB7;transform:translateY(-1px);box-shadow:0 4px 16px #534AB718}
+.card-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.card-icon.purple{background:#EEEDFE}
+.card-icon.teal{background:#E1F5EE}
+.card-icon.blue{background:#E6F1FB}
+.card-info h3{font-size:15px;font-weight:700;color:#1a1a1a;margin-bottom:3px}
+.card-info p{font-size:13px;color:#888}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;margin-top:4px}
+.badge-green{background:#EAF3DE;color:#3B6D11}
+.badge-purple{background:#EEEDFE;color:#3C3489}
+.footer{text-align:center;margin-top:20px;font-size:12px;color:#bbb}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">
+    <div class="logo-icon">🤖</div>
+    <h1>المستشار الذكي</h1>
+    <p>اختر الصفحة التي تريد فتحها</p>
+  </div>
+  <div class="cards">
+    <a href="admin-dashboard.html" class="card">
+      <div class="card-icon purple">📊</div>
+      <div class="card-info">
+        <h3>لوحة الإدارة</h3>
+        <p>التحكم الكامل — إعدادات، محادثات، إحصائيات</p>
+        <span class="badge badge-purple">ابدأ من هنا</span>
+      </div>
+    </a>
+    <a href="ai-support.html" class="card">
+      <div class="card-icon teal">🤖</div>
+      <div class="card-info">
+        <h3>المستشار الذكي</h3>
+        <p>إعداد الشركة، رفع PDF، تجربة المحادثة</p>
+        <span class="badge badge-green">الأداة الرئيسية</span>
+      </div>
+    </a>
+    <a href="widget-demo.html" class="card">
+      <div class="card-icon blue">🌐</div>
+      <div class="card-info">
+        <h3>معاينة ويدجت الموقع</h3>
+        <p>شاهد كيف يظهر المستشار على موقعك</p>
+      </div>
+    </a>
+  </div>
+  <div class="footer">localhost — المستشار الذكي v1.0</div>
+</div>
+</body>
+</html>

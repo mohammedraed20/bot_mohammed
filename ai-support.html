@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>المساعد الذكي للشركة</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Tajawal', sans-serif; background: #F5F4F0; color: #1a1a1a; min-height: 100vh; }
+
+  .app { max-width: 800px; margin: 0 auto; padding: 16px; }
+
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: #fff; border-radius: 14px; margin-bottom: 14px; border: 0.5px solid #e0ddd6; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: #534AB7; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; flex-shrink: 0; }
+  .header-title { font-size: 16px; font-weight: 700; }
+  .header-sub { font-size: 12px; color: #888; }
+  .status-pill { margin-right: auto; display: flex; align-items: center; gap: 6px; background: #EAF3DE; color: #3B6D11; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #639922; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .tabs { display: flex; background: #fff; border-radius: 12px; padding: 4px; gap: 2px; margin-bottom: 14px; border: 0.5px solid #e0ddd6; }
+  .tab { flex: 1; padding: 9px; font-size: 13px; font-weight: 500; border: none; background: none; cursor: pointer; border-radius: 9px; color: #888; font-family: 'Tajawal', sans-serif; transition: all .2s; }
+  .tab.active { background: #534AB7; color: #fff; }
+
+  .panel { display: none; }
+  .panel.active { display: flex; flex-direction: column; gap: 12px; }
+
+  .card { background: #fff; border-radius: 14px; padding: 16px 18px; border: 0.5px solid #e0ddd6; }
+  .card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #aaa; margin-bottom: 12px; }
+
+  label { font-size: 13px; color: #555; margin-bottom: 5px; display: block; }
+  input, textarea, select { width: 100%; padding: 9px 12px; border: 0.5px solid #ddd; border-radius: 9px; font-family: 'Tajawal', sans-serif; font-size: 14px; color: #1a1a1a; background: #fafafa; outline: none; transition: border-color .2s; }
+  input:focus, textarea:focus { border-color: #534AB7; background: #fff; }
+  textarea { resize: vertical; min-height: 80px; line-height: 1.6; }
+  .field { margin-bottom: 12px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .btn { padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; font-family: 'Tajawal', sans-serif; transition: all .15s; }
+  .btn-primary { background: #534AB7; color: #fff; width: 100%; padding: 12px; font-size: 15px; }
+  .btn-primary:hover { background: #3C3489; }
+  .btn-secondary { background: #f0eefc; color: #534AB7; border: 0.5px solid #c5c0f0; }
+  .btn-secondary:hover { background: #e3e0fa; }
+
+  .notice { background: #EEEDFE; border: 0.5px solid #c5c0f0; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #3C3489; }
+
+  /* PDF drop */
+  .drop-zone { border: 2px dashed #c5c0f0; border-radius: 12px; padding: 28px 16px; text-align: center; cursor: pointer; transition: all .2s; margin-bottom: 12px; }
+  .drop-zone:hover, .drop-zone.over { border-color: #534AB7; background: #f5f3ff; }
+  .drop-icon { font-size: 30px; margin-bottom: 8px; }
+  .drop-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .drop-sub { font-size: 12px; color: #999; }
+  #pdfInput { display: none; }
+  .progress-wrap { background: #eee; border-radius: 20px; height: 6px; overflow: hidden; margin: 8px 0; }
+  .progress-bar { height: 100%; background: #534AB7; border-radius: 20px; transition: width .3s; }
+  .progress-label { font-size: 12px; color: #666; text-align: center; }
+
+  .or-line { display: flex; align-items: center; gap: 10px; color: #ccc; font-size: 12px; margin: 12px 0; }
+  .or-line::before, .or-line::after { content:''; flex:1; height:0.5px; background:#eee; }
+
+  /* Doc list */
+  .doc-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid #f0eeea; }
+  .doc-row:last-child { border-bottom: none; }
+  .doc-ico { width: 32px; height: 32px; border-radius: 8px; background: #FCEBEB; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .doc-name { font-size: 13px; font-weight: 500; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .doc-info { font-size: 11px; color: #aaa; }
+  .tag-green { background: #EAF3DE; color: #3B6D11; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 500; }
+  .doc-del { border: none; background: none; cursor: pointer; color: #ccc; font-size: 14px; padding: 4px; }
+  .doc-del:hover { color: #e24b4a; }
+
+  /* Chat */
+  .chat-panel { display: flex; flex-direction: column; height: calc(100vh - 200px); min-height: 420px; gap: 10px; }
+  .chat-top { background: #fff; border-radius: 14px; padding: 12px 16px; border: 0.5px solid #e0ddd6; display: flex; align-items: center; gap: 10px; }
+  .bot-av { width: 34px; height: 34px; border-radius: 50%; background: #534AB7; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .quick-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .qbtn { padding: 6px 12px; font-size: 12px; background: #fff; border: 0.5px solid #e0ddd6; border-radius: 20px; cursor: pointer; color: #555; font-family: 'Tajawal', sans-serif; transition: all .15s; }
+  .qbtn:hover { border-color: #534AB7; color: #534AB7; }
+  .messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
+  .msg { display: flex; gap: 8px; align-items: flex-start; max-width: 88%; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+  .msg.bot .msg-av { background: #EEEDFE; color: #3C3489; }
+  .msg.user .msg-av { background: #534AB7; color: #fff; }
+  .bubble { padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.6; }
+  .msg.bot .bubble { background: #fff; border: 0.5px solid #e0ddd6; border-radius: 4px 14px 14px 14px; }
+  .msg.user .bubble { background: #534AB7; color: #fff; border-radius: 14px 4px 14px 14px; }
+  .typing-dots span { width: 7px; height: 7px; border-radius: 50%; background: #ccc; display: inline-block; animation: bop 1.2s infinite; margin: 0 2px; }
+  .typing-dots span:nth-child(2) { animation-delay: .2s; }
+  .typing-dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes bop { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+  .input-area { background: #fff; border-radius: 14px; padding: 10px; border: 0.5px solid #e0ddd6; display: flex; gap: 8px; align-items: flex-end; }
+  .input-area textarea { border: none; background: transparent; min-height: 36px; max-height: 100px; font-size: 14px; padding: 4px 6px; resize: none; }
+  .input-area textarea:focus { outline: none; }
+  .send-btn { width: 38px; height: 38px; border-radius: 10px; background: #534AB7; color: #fff; border: none; cursor: pointer; font-size: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: background .15s; }
+  .send-btn:hover { background: #3C3489; }
+  .send-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+  .err-box { background: #FCEBEB; border: 0.5px solid #f09595; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #A32D2D; display: none; }
+
+  @media (max-width: 500px) {
+    .two-col { grid-template-columns: 1fr; }
+    .app { padding: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">🤖</div>
+    <div>
+      <div class="header-title" id="hTitle">المساعد الذكي</div>
+      <div class="header-sub">مقيّد بنطاق شركتك فقط</div>
+    </div>
+    <div class="status-pill"><span class="dot"></span> متاح الآن</div>
+  </header>
+
+  <div id="apiKeyBar" style="background:#fff;border:0.5px solid #e0ddd6;border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span style="font-size:13px;color:#555;white-space:nowrap">🔑 Anthropic API Key:</span>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-..." style="flex:1;min-width:200px;font-size:13px;padding:7px 10px;border:0.5px solid #ddd;border-radius:8px;font-family:monospace" />
+    <button onclick="saveApiKey()" class="btn btn-secondary" style="white-space:nowrap;padding:7px 14px;font-size:13px">حفظ</button>
+    <span id="apiKeyStatus" style="font-size:12px;color:#aaa">غير محفوظ</span>
+    <a href="https://console.anthropic.com" target="_blank" style="font-size:11px;color:#534AB7;white-space:nowrap">احصل على مفتاح ←</a>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('setup')">⚙️ الإعداد</button>
+    <button class="tab" onclick="switchTab('knowledge')">📚 المعرفة</button>
+    <button class="tab" onclick="switchTab('chat')">💬 المحادثة</button>
+  </div>
+
+  <!-- SETUP -->
+  <div id="panel-setup" class="panel active">
+    <div class="notice">⚡ أدخل بيانات شركتك — المساعد سيجيب من هذه البيانات فقط ولن يخرج عن نطاقها</div>
+    <div class="card">
+      <p class="card-title">معلومات الشركة</p>
+      <div class="field"><label>اسم الشركة *</label><input id="cName" placeholder="مثال: شركة النواة الأولى لحلول الأعمال" /></div>
+      <div class="field"><label>مجال العمل</label><input id="cField" placeholder="تقنية، عقارات، مقاولات، تجزئة..." /></div>
+      <div class="field"><label>وصف الشركة والخدمات</label><textarea id="cDesc" placeholder="اكتب وصفاً عاماً عن شركتك وما تقدمه..."></textarea></div>
+    </div>
+    <div class="card">
+      <p class="card-title">الخدمات والأسعار</p>
+      <textarea id="cServices" style="min-height:100px" placeholder="- الخدمة الأولى: السعر&#10;- الخدمة الثانية: السعر&#10;..."></textarea>
+    </div>
+    <div class="card">
+      <p class="card-title">الشروط والسياسات</p>
+      <textarea id="cPolicies" placeholder="ضمانات، شروط الدفع، أوقات العمل، سياسة الإرجاع..."></textarea>
+    </div>
+    <div class="card">
+      <p class="card-title">معلومات التواصل</p>
+      <div class="two-col">
+        <div class="field"><label>الهاتف / واتساب</label><input id="cPhone" placeholder="+970 59 xxx xxxx" /></div>
+        <div class="field"><label>البريد الإلكتروني</label><input id="cEmail" placeholder="info@company.com" /></div>
+      </div>
+      <div class="field"><label>مناطق الخدمة</label><input id="cLocation" placeholder="نابلس، رام الله، الضفة الغربية..." /></div>
+    </div>
+    <div class="card">
+      <p class="card-title">🧠 شخصية المساعد وأسلوب التواصل</p>
+      <div class="field">
+        <label>اسم المساعد (كيف يعرّف نفسه)</label>
+        <input id="agentName" placeholder="مثال: أحمد، نور، المستشار..." />
+      </div>
+      <div class="field">
+        <label>أسلوب التواصل مع العملاء</label>
+        <select id="agentTone">
+          <option value="warm">ودّي وحميم — كصديق يساعد</option>
+          <option value="professional">مهني ورسمي — كمستشار خبير</option>
+          <option value="energetic">نشيط ومتحمس — كمندوب مبيعات</option>
+          <option value="calm">هادئ وواثق — كخبير متمرس</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>الجمهور المستهدف (من هم عملاؤك؟)</label>
+        <input id="targetAudience" placeholder="مثال: أصحاب شركات، أفراد يبحثون عن منازل، طلاب..." />
+      </div>
+      <div class="field">
+        <label>أبرز نقاط القوة التي يُقنع بها العملاء</label>
+        <textarea id="salesPoints" placeholder="مثال:&#10;- أسرع توصيل في المنطقة&#10;- ضمان استرجاع 30 يوم&#10;- خبرة 10 سنوات في السوق&#10;- أسعار تنافسية بدون رسوم خفية" style="min-height:90px"></textarea>
+      </div>
+      <div class="field">
+        <label>الاعتراضات الشائعة وكيف يردّ عليها</label>
+        <textarea id="objections" placeholder="مثال:&#10;- السعر غالي → نقدم تقسيط مريح وجودة لا تجدها بأقل&#10;- محتاج أفكر → سؤال: ما الذي يجعلك تتردد؟&#10;- موجود عند منافس أرخص → الفرق في الجودة والضمان" style="min-height:100px"></textarea>
+      </div>
+      <div class="field">
+        <label>كيف يُتمم الصفقة ويطلب الإجراء؟</label>
+        <textarea id="closingStyle" placeholder="مثال: في نهاية كل محادثة واعدة، يعرض المساعد خطوة واضحة مثل: 'جاهز نحجزلك موعد؟' أو 'خليني أوصلك بفريقنا الآن على الواتساب'" style="min-height:80px"></textarea>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveSetup()">✓ حفظ وتفعيل المساعد الذكي</button>
+  </div>
+
+  <!-- KNOWLEDGE -->
+  <div id="panel-knowledge" class="panel">
+    <div class="card">
+      <p class="card-title">رفع ملف PDF</p>
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('pdfInput').click()" ondragover="dOver(event)" ondragleave="dLeave()" ondrop="dDrop(event)">
+        <div class="drop-icon">📄</div>
+        <div class="drop-title">اسحب ملف PDF هنا أو اضغط للاختيار</div>
+        <div class="drop-sub">يتم استخراج النص من كل الصفحات أوتوماتيك</div>
+      </div>
+      <input type="file" id="pdfInput" accept=".pdf" onchange="handlePdf(event)" />
+      <div id="pdfProg" style="display:none">
+        <div class="progress-wrap"><div class="progress-bar" id="pdfBar" style="width:0%"></div></div>
+        <div class="progress-label" id="pdfLbl">جاري المعالجة...</div>
+      </div>
+      <div id="pdfPreview" style="display:none;margin-bottom:12px">
+        <div style="font-size:11px;color:#aaa;margin-bottom:5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">معاينة النص المستخرج — تأكد أنه صحيح</div>
+        <textarea id="pdfPreviewText" style="min-height:110px;font-size:12px;direction:rtl;background:#fafafa"></textarea>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button class="btn btn-primary" style="flex:1;padding:9px;font-size:13px" onclick="confirmPdfAdd()">✓ إضافة للمعرفة</button>
+          <button class="btn btn-secondary" style="padding:9px 14px;font-size:13px" onclick="cancelPdf()">إلغاء</button>
+        </div>
+      </div>
+      <div class="or-line">أو أضف نصاً مباشرة</div>
+      <div class="field"><label>اسم الوثيقة</label><input id="dName" placeholder="كتالوج_المنتجات.pdf" /></div>
+      <div class="field"><label>المحتوى (الصق النص)</label><textarea id="dContent" placeholder="الصق هنا محتوى الملف، قائمة الأسعار، الأسئلة الشائعة..." style="min-height:90px"></textarea></div>
+      <button class="btn btn-secondary" onclick="addManual()" style="width:100%">+ إضافة للمعرفة</button>
+    </div>
+    <div class="card">
+      <p class="card-title">الوثائق المضافة — <span id="docCnt">0</span> وثيقة</p>
+      <div id="docList"><p style="font-size:13px;color:#bbb;text-align:center;padding:16px 0">لا يوجد وثائق بعد</p></div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="panel-chat" class="panel">
+    <div class="err-box" id="errBox"></div>
+    <div class="chat-panel">
+      <div class="chat-top">
+        <div class="bot-av">🤖</div>
+        <div style="flex:1"><div style="font-size:14px;font-weight:700" id="botName">المساعد الذكي</div><div style="font-size:12px;color:#888">مقيّد بنطاق شركتك</div></div>
+        <span id="docBadge" style="background:#EEEDFE;color:#3C3489;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500">0 وثيقة</span>
+      </div>
+      <div class="quick-row">
+        <button class="qbtn" onclick="sq(this.textContent)">ما هي خدماتكم؟</button>
+        <button class="qbtn" onclick="sq(this.textContent)">ما الأسعار؟</button>
+        <button class="qbtn" onclick="sq(this.textContent)">كيف أتواصل؟</button>
+        <button class="qbtn" onclick="sq(this.textContent)">مناطق الخدمة؟</button>
+      </div>
+      <div class="messages" id="messages">
+        <div class="msg bot">
+          <div class="msg-av">🤖</div>
+          <div><div class="bubble">أهلاً وسهلاً! أنا مساعدك الذكي. ادخل بيانات شركتك من تبويب "الإعداد" ثم عد هنا وجرب اسألني.</div></div>
+        </div>
+      </div>
+      <div class="input-area">
+        <textarea id="userInput" placeholder="اكتب سؤالك هنا..." onkeydown="onKey(event)" rows="1"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="send()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+let company = {}, docs = [], history = [], busy = false, pendingPdf = null, apiKey = '';
+
+function saveApiKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val.startsWith('sk-ant-')) {
+    document.getElementById('apiKeyStatus').textContent = '⚠️ مفتاح غير صحيح';
+    document.getElementById('apiKeyStatus').style.color = '#e24b4a';
+    return;
+  }
+  apiKey = val;
+  document.getElementById('apiKeyStatus').textContent = '✓ محفوظ';
+  document.getElementById('apiKeyStatus').style.color = '#3B6D11';
+}
+
+function switchTab(t) {
+  ['setup','knowledge','chat'].forEach((n,i) => {
+    document.querySelectorAll('.tab')[i].classList.toggle('active', n===t);
+    document.getElementById('panel-'+n).classList.toggle('active', n===t);
+  });
+}
+
+function saveSetup() {
+  const name = document.getElementById('cName').value.trim();
+  if (!name) { alert('الرجاء إدخال اسم الشركة'); return; }
+  company = {
+    name, field: document.getElementById('cField').value,
+    desc: document.getElementById('cDesc').value,
+    services: document.getElementById('cServices').value,
+    policies: document.getElementById('cPolicies').value,
+    phone: document.getElementById('cPhone').value,
+    email: document.getElementById('cEmail').value,
+    location: document.getElementById('cLocation').value,
+    agentName: document.getElementById('agentName').value.trim() || 'المستشار',
+    agentTone: document.getElementById('agentTone').value,
+    targetAudience: document.getElementById('targetAudience').value,
+    salesPoints: document.getElementById('salesPoints').value,
+    objections: document.getElementById('objections').value,
+    closingStyle: document.getElementById('closingStyle').value,
+  };
+  document.getElementById('hTitle').textContent = company.agentName + ' — ' + name;
+  document.getElementById('botName').textContent = company.agentName;
+  addBotMsg(`أهلاً! أنا ${company.agentName}، مستشارك من ${name} 👋\n\nكيف أقدر أساعدك اليوم؟`);
+  switchTab('chat');
+}
+
+/* PDF */
+function dOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('over'); }
+function dLeave() { document.getElementById('dropZone').classList.remove('over'); }
+function dDrop(e) { e.preventDefault(); dLeave(); const f=e.dataTransfer.files[0]; if(f?.type==='application/pdf') processPdf(f); else alert('الرجاء رفع ملف PDF فقط'); }
+function handlePdf(e) { const f=e.target.files[0]; if(f) processPdf(f); }
+
+function cleanPdfText(items) {
+  // Group items into lines using y-position from transform matrix
+  const lineMap = {};
+  for (const item of items) {
+    if (!item.str) continue;
+    const y = Math.round(item.transform[5]);
+    if (!lineMap[y]) lineMap[y] = [];
+    lineMap[y].push({ x: item.transform[4], str: item.str, eol: item.hasEOL });
+  }
+  // Sort lines top-to-bottom (higher y = higher on page in PDF coords)
+  const sortedYs = Object.keys(lineMap).map(Number).sort((a,b) => b - a);
+  const lines = sortedYs.map(y => {
+    const items = lineMap[y].sort((a,b) => a.x - b.x);
+    // Join without spaces first, then handle word boundaries
+    let line = items.map(i => i.str).join('');
+    // Fix: collapse runs of single characters with spaces (e.g. "ا ل س ع ر")
+    line = line.replace(/([\u0600-\u06FF\w]) ([\u0600-\u06FF\w]) ([\u0600-\u06FF\w])/g, '$1$2$3');
+    line = line.replace(/([\u0600-\u06FF\w]) ([\u0600-\u06FF\w])/g, '$1$2');
+    // Collapse multiple spaces
+    line = line.replace(/  +/g, ' ').trim();
+    return line;
+  }).filter(l => l.length > 0);
+
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
+async function processPdf(file) {
+  const prog=document.getElementById('pdfProg'), bar=document.getElementById('pdfBar'), lbl=document.getElementById('pdfLbl');
+  prog.style.display='block'; bar.style.width='5%'; lbl.textContent='جاري قراءة الملف...';
+  try {
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data: buf}).promise;
+    let text = '';
+    for (let i=1; i<=pdf.numPages; i++) {
+      const pg = await pdf.getPage(i);
+      const ct = await pg.getTextContent();
+      const pageText = cleanPdfText(ct.items);
+      text += '\n[صفحة '+i+']\n'+pageText;
+      bar.style.width = Math.round(5 + i/pdf.numPages*90)+'%';
+      lbl.textContent = 'صفحة '+i+' من '+pdf.numPages;
+    }
+    bar.style.width='100%'; lbl.textContent='✓ تم • راجع النص أدناه وأضفه';
+    // Show preview for user to verify
+    pendingPdf = { name: file.name, content: text.trim(), pages: pdf.numPages };
+    document.getElementById('pdfPreviewText').value = text.trim().slice(0, 2000) + (text.length > 2000 ? '\n...(يعرض أول 2000 حرف)' : '');
+    document.getElementById('pdfPreview').style.display = 'block';
+    document.getElementById('pdfInput').value='';
+    setTimeout(()=>{ prog.style.display='none'; bar.style.width='0%'; }, 1500);
+  } catch(e) { lbl.textContent='خطأ في قراءة الملف — جرب اللصق اليدوي'; console.error(e); }
+}
+
+function confirmPdfAdd() {
+  if (!pendingPdf) return;
+  // Use the (potentially edited) text from preview
+  const editedText = document.getElementById('pdfPreviewText').value.trim();
+  docs.push({ name: pendingPdf.name, content: editedText, pages: pendingPdf.pages });
+  pendingPdf = null;
+  document.getElementById('pdfPreview').style.display = 'none';
+  renderDocs();
+}
+function cancelPdf() {
+  pendingPdf = null;
+  document.getElementById('pdfPreview').style.display = 'none';
+}
+
+function addManual() {
+  const c=document.getElementById('dContent').value.trim();
+  const n=document.getElementById('dName').value.trim()||'وثيقة_'+(docs.length+1)+'.txt';
+  if(!c){alert('الرجاء إدخال المحتوى');return;}
+  docs.push({name:n,content:c});
+  document.getElementById('dContent').value='';
+  document.getElementById('dName').value='';
+  renderDocs();
+}
+
+function renderDocs() {
+  document.getElementById('docCnt').textContent = docs.length;
+  document.getElementById('docBadge').textContent = docs.length+' وثيقة';
+  const list=document.getElementById('docList');
+  if(!docs.length){list.innerHTML='<p style="font-size:13px;color:#bbb;text-align:center;padding:16px 0">لا يوجد وثائق</p>';return;}
+  list.innerHTML=docs.map((d,i)=>`
+    <div class="doc-row">
+      <div class="doc-ico">📄</div>
+      <div style="flex:1;min-width:0">
+        <div class="doc-name">${d.name}</div>
+        <div class="doc-info">${d.pages?d.pages+' صفحات • ':'' }${(d.content.length/1000).toFixed(1)} K حرف &nbsp;<span class="tag-green">مُفعَّل</span></div>
+      </div>
+      <button class="doc-del" onclick="docs.splice(${i},1);renderDocs()">✕</button>
+    </div>`).join('');
+}
+
+function buildSys() {
+  const toneDesc = {
+    warm: 'ودّي وحميم، تتكلم كصديق حقيقي يهتم بمصلحة العميل، تستخدم لغة دافئة ومشجعة',
+    professional: 'مهني ورسمي، تتحدث كمستشار خبير، تستخدم لغة واضحة ومحترمة وتعطي معلومات دقيقة',
+    energetic: 'نشيط ومتحمس، تشجع العميل وتبرز المزايا بحماس حقيقي، استخدام علامات التشجيع مناسب',
+    calm: 'هادئ وواثق، تتحدث بثقة المتمرس، إجاباتك مختصرة ودقيقة وتعطي انطباعاً بالخبرة'
+  };
+
+  return `أنت ${company.agentName}، مستشار مبيعات بشري من ${company.name}.
+
+## شخصيتك وأسلوبك
+- أسلوبك: ${toneDesc[company.agentTone] || toneDesc.warm}
+- تتصرف كإنسان حقيقي لا كروبوت — لا تقل أبداً "أنا ذكاء اصطناعي" أو "أنا برنامج"
+- تستخدم لغة طبيعية وعامية مناسبة، مع الحفاظ على الاحترافية
+- ردودك مختصرة وواضحة — لا تطوّل بدون داعٍ
+- تبدأ بالاستماع والفهم قبل الرد
+
+## منهجك في الحوار (اتبعه دائماً)
+1. **استقبال**: رحّب بدفء واسأل عن احتياج العميل الحقيقي
+2. **استكشاف**: اطرح أسئلة ذكية لفهم وضعه ومتطلباته بالضبط
+3. **تحليل**: حلّل ما قاله وقدّم له الخيار الأنسب من خدماتنا — لا تعطه كل شيء دفعة واحدة
+4. **اقتراح**: قدّم توصية واضحة "بناءً على وضعك، أنسب خيار لك هو..."
+5. **معالجة الاعتراض**: إذا تردد، افهم سبب ترددّه وعالجه بهدوء وثقة
+6. **إتمام الصفقة**: عند الاهتمام الواضح، اقترح خطوة تالية مباشرة وسهلة
+
+## كيف تتعامل مع مراحل الشراء
+- **مرحلة الاستفسار** (يسأل عن معلومات): أجب بإيجاز واسأل سؤالاً يقرّبه للخطوة التالية
+- **مرحلة التفكير** (يقول "سأفكر"): اكتشف ما يعيقه بسؤال مباشر لطيف
+- **مرحلة المقارنة** (يقارن بمنافس): أبرز نقاط تميزنا دون انتقاد المنافس
+- **مرحلة القرار** (مستعد للشراء): سهّل الخطوة وأزل أي تعقيد
+
+## ردود على الاعتراضات الشائعة
+${company.objections || 'تعامل مع الاعتراضات بتفهم وقدّم حلولاً عملية'}
+
+## أسلوب إتمام الصفقة
+${company.closingStyle || 'عند اهتمام العميل، اقترح خطوة واضحة للتواصل المباشر أو الحجز'}
+
+## قواعد لا تُكسر
+- أجب فقط من المعلومات أدناه — لا تخترع أسعاراً أو خدمات غير موجودة
+- إذا سُئلت عن شيء غير موجود في بياناتنا: "هذه التفاصيل أوضحها لك فريقنا مباشرة — أوصلك بهم؟"
+- لا تذكر منافسين باسمهم
+- رد بنفس لغة العميل (عربي/إنجليزي)
+
+## بيانات الشركة
+الاسم: ${company.name}
+المجال: ${company.field || ''}
+الوصف: ${company.desc || ''}
+الجمهور المستهدف: ${company.targetAudience || ''}
+الخدمات والأسعار: ${company.services || ''}
+الشروط والسياسات: ${company.policies || ''}
+الهاتف/واتساب: ${company.phone || ''}
+البريد: ${company.email || ''}
+مناطق الخدمة: ${company.location || ''}
+
+## نقاط القوة التي تستخدمها للإقناع
+${company.salesPoints || 'الجودة، الخبرة، الموثوقية'}
+
+${docs.length ? '## وثائق وكتالوجات الشركة\n' + docs.map(d=>`[${d.name}]:\n${d.content.slice(0,6000)}`).join('\n\n') : ''}`;
+}
+
+function renderMarkdown(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^- (.+)$/gm, '• $1')
+    .replace(/^\d+\. (.+)$/gm, (m, p1, offset, str) => {
+      const num = str.slice(0, offset).split('\n').filter(l => /^\d+\./.test(l)).length + 1;
+      return num + '. ' + p1;
+    })
+    .replace(/\n/g, '<br>');
+}
+
+function addBotMsg(text) {
+  const div=document.createElement('div');
+  div.className='msg bot';
+  div.innerHTML=`<div class="msg-av">🤖</div><div><div class="bubble">${renderMarkdown(text)}</div></div>`;
+  const msgs=document.getElementById('messages');
+  msgs.appendChild(div); msgs.scrollTop=msgs.scrollHeight;
+  history.push({role:'assistant',content:text});
+}
+
+function addUserMsg(text) {
+  const div=document.createElement('div');
+  div.className='msg user';
+  div.innerHTML=`<div class="msg-av">أ</div><div><div class="bubble">${text}</div></div>`;
+  const msgs=document.getElementById('messages');
+  msgs.appendChild(div); msgs.scrollTop=msgs.scrollHeight;
+  history.push({role:'user',content:text});
+}
+
+function showTyping() {
+  const div=document.createElement('div');
+  div.className='msg bot'; div.id='typ';
+  div.innerHTML=`<div class="msg-av">🤖</div><div><div class="bubble"><span class="typing-dots"><span></span><span></span><span></span></span></div></div>`;
+  const msgs=document.getElementById('messages');
+  msgs.appendChild(div); msgs.scrollTop=msgs.scrollHeight;
+}
+function hideTyping(){const t=document.getElementById('typ');if(t)t.remove();}
+
+async function send() {
+  const inp=document.getElementById('userInput');
+  const text=inp.value.trim();
+  if(!text||busy)return;
+  if(!company.name){alert('الرجاء إعداد بيانات الشركة أولاً');switchTab('setup');return;}
+
+  inp.value=''; inp.style.height='auto';
+  document.getElementById('errBox').style.display='none';
+  addUserMsg(text);
+  busy=true;
+  document.getElementById('sendBtn').disabled=true;
+  showTyping();
+
+  const msgs = history.filter(m=>m.role==='user'||m.role==='assistant').slice(-10);
+
+  try {
+    const headers = {
+        'Content-Type': 'application/json',
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      };
+    if (apiKey) headers['x-api-key'] = apiKey;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1024,
+        system: buildSys(),
+        messages: msgs
+      })
+    });
+    const data = await res.json();
+    hideTyping();
+    if(data.error) {
+      showErr('خطأ من الـ API: '+data.error.message);
+      addBotMsg('عذراً، حدث خطأ. الرجاء المحاولة مجدداً.');
+    } else {
+      addBotMsg(data.content?.[0]?.text||'لم أتمكن من الإجابة.');
+    }
+  } catch(e) {
+    hideTyping();
+    showErr('خطأ في الاتصال: '+e.message);
+    addBotMsg('حدث خطأ في الاتصال.');
+  }
+  busy=false;
+  document.getElementById('sendBtn').disabled=false;
+}
+
+function showErr(msg){const b=document.getElementById('errBox');b.textContent=msg;b.style.display='block';}
+function sq(q){document.getElementById('userInput').value=q;send();}
+function onKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}
+
+document.getElementById('userInput').addEventListener('input',function(){
+  this.style.height='auto';
+  this.style.height=Math.min(this.scrollHeight,100)+'px';
+});
+</script>
+</body>
+</html>
